@@ -254,7 +254,8 @@ fn make_search_icon(mtm: MainThreadMarker) -> Retained<NSImageView> {
 
 fn make_field(mtm: MainThreadMarker) -> Retained<NSTextField> {
     let x = HORIZONTAL_INSET + SEARCH_ICON_SIZE + 12.0;
-    let y = (FIELD_AREA_HEIGHT - FIELD_HEIGHT) / 2.0;
+    let font = NSFont::systemFontOfSize(FIELD_FONT_SIZE);
+    let y = field_top(FIELD_AREA_HEIGHT, font.ascender(), font.capHeight());
     let field = NSTextField::initWithFrame(
         NSTextField::alloc(mtm),
         rect(x, y, PANEL_WIDTH - x - HORIZONTAL_INSET, FIELD_HEIGHT),
@@ -263,13 +264,20 @@ fn make_field(mtm: MainThreadMarker) -> Retained<NSTextField> {
     field.setBordered(false);
     field.setDrawsBackground(false);
     field.setFocusRingType(NSFocusRingType::None);
-    field.setFont(Some(&NSFont::systemFontOfSize(FIELD_FONT_SIZE)));
+    field.setFont(Some(&font));
     field.setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable);
     if let Some(cell) = field.cell() {
         cell.setUsesSingleLineMode(true);
         cell.setScrollable(true);
     }
     field
+}
+
+/// The field's top edge that puts the middle of the capital letters (and so of
+/// the search icon) at the middle of an area `area_height` tall. The field draws
+/// its line from its top edge, so a centred frame would sit the text too high.
+fn field_top(area_height: f64, ascender: f64, cap_height: f64) -> f64 {
+    area_height / 2.0 - (ascender - cap_height / 2.0)
 }
 
 fn make_label(mtm: MainThreadMarker, font: &NSFont, color: &NSColor) -> Retained<NSTextField> {
@@ -342,4 +350,17 @@ fn screen_under_mouse(mtm: MainThreadMarker) -> Option<Retained<NSScreen>> {
         .iter()
         .find(|screen| contains(screen.frame()))
         .or_else(|| NSScreen::mainScreen(mtm))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn field_text_is_centred_by_its_capital_letters() {
+        // Capitals span from ascender - cap_height to ascender below the field's top.
+        let top = field_top(64.0, 23.0, 17.0);
+        let cap_middle = top + 23.0 - 17.0 / 2.0;
+        assert_eq!(cap_middle, 32.0);
+    }
 }
