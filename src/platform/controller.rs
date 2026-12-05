@@ -5,9 +5,10 @@
 //! methods that can call back into the delegate (showing/hiding the panel).
 
 use std::cell::RefCell;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::ptr::NonNull;
 use std::rc::Rc;
+use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use block2::RcBlock;
@@ -285,7 +286,7 @@ impl Controller {
         };
         self.hide();
         match action {
-            Action::Open(path) => open_path(&path),
+            Action::Open(path) => open_in_background(path),
             Action::Copy(text) => self.copy_to_clipboard(&text),
             Action::Paste(text) => {
                 self.copy_to_clipboard(&text);
@@ -358,6 +359,15 @@ impl Controller {
         self.writer.save(updated.entries());
         state.history = updated;
         true
+    }
+}
+
+/// Opens `path` off the main thread. Launching an app blocks for 100–250 ms,
+/// and the hidden panel would stay on screen until the main thread is free.
+fn open_in_background(path: PathBuf) {
+    let spawned = thread::Builder::new().name("open".into()).spawn(move || open_path(&path));
+    if let Err(e) = spawned {
+        eprintln!("開く処理を開始できませんでした: {e}");
     }
 }
 
