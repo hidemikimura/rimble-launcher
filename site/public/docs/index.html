@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ドキュメント — Rimble Launcher</title>
+    <meta name="description" content="Rimble Launcher のインストール、初回の起動、使い方、設定、プライバシー、困ったときの対処。" />
+    <link rel="canonical" href="https://rimble-launcher.io/docs/" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#3d5afe" />
+    <link rel="stylesheet" href="/assets/site.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+
+    <header class="site-header">
+      <a class="brand" href="/">
+        <img src="/assets/icon-256.png" alt="" width="34" height="34" />
+        Rimble Launcher
+      </a>
+      <nav class="site-nav" aria-label="サイト">
+        <a href="/docs/" aria-current="page">ドキュメント</a>
+        <a href="https://github.com/hidemikimura/rimble-launcher">GitHub</a>
+      </nav>
+    </header>
+
+    <div class="docs">
+      <nav class="docs-nav" aria-label="ドキュメントの目次">
+        <ul>
+          <li><a href="#install">インストール</a></li>
+          <li><a href="#first-launch">初めて開くとき</a></li>
+          <li><a href="#launcher">ランチャー</a></li>
+          <li><a href="#calculator">計算</a></li>
+          <li><a href="#clipboard">クリップボード履歴</a></li>
+          <li><a href="#keys">キー操作</a></li>
+          <li><a href="#settings">設定</a></li>
+          <li><a href="#privacy">プライバシー</a></li>
+          <li><a href="#troubleshooting">困ったとき</a></li>
+          <li><a href="#uninstall">アンインストール</a></li>
+          <li><a href="#source">ソースコード</a></li>
+        </ul>
+      </nav>
+
+      <main id="main" class="prose">
+        <h1>ドキュメント</h1>
+        <p class="lede">
+          Rimble Launcher は、Apple Silicon 搭載の Mac（macOS 26 以降）で動くランチャーとクリップボード履歴のアプリです。
+          Dock には出ず、メニューバーのアイコンとショートカットで操作します。
+        </p>
+
+        <h2 id="install">インストール</h2>
+        <ol class="steps">
+          <li>
+            <a href="https://github.com/hidemikimura/rimble-launcher/releases/latest/download/Rimble-Launcher.dmg"
+              >最新の Rimble-Launcher.dmg</a
+            >
+            をダウンロードします。過去のバージョンは<a href="https://github.com/hidemikimura/rimble-launcher/releases">GitHub Releases</a> にあります。
+          </li>
+          <li>ダウンロードした dmg を開き、Rimble Launcher を「Applications」フォルダにドラッグします。</li>
+          <li>「アプリケーション」フォルダから Rimble Launcher を開きます。</li>
+        </ol>
+        <p>
+          Intel プロセッサ搭載の Mac と、macOS 15（Sequoia）以前には対応していません。
+        </p>
+
+        <h2 id="first-launch">初めて開くとき</h2>
+        <p>
+          Rimble Launcher は Apple の公証（ノータリゼーション）を受けていないため、初回は「“Rimble Launcher”は開いていません」という確認が表示されます。次の手順で開けます。
+        </p>
+        <ol class="steps">
+          <li>確認の画面で「完了」を押して閉じます。</li>
+          <li>「システム設定」を開き、「プライバシーとセキュリティ」を選びます。</li>
+          <li>下の方にある「“Rimble Launcher”は開いていません」の横の「このまま開く」を押し、パスワードを入力します。</li>
+        </ol>
+        <p>2 回目からは確認なしで開けます。メニューバーに虫眼鏡のアイコンが出ていれば起動しています。</p>
+
+        <h3 id="accessibility">貼り付けの許可</h3>
+        <p>
+          クリップボード履歴から選んだものを、使っていたアプリに自動で貼り付けるには「アクセシビリティ」の許可が必要です。初めて履歴から貼り付けたときに許可を求める画面が出るので、「システム設定 → プライバシーとセキュリティ →
+          アクセシビリティ」で Rimble Launcher をオンにしてください。
+        </p>
+        <p>許可するまでは、選んだものをクリップボードに入れるところまで行います。そのあと <kbd>⌘</kbd> <kbd>V</kbd> で貼り付けられます。</p>
+
+        <h2 id="launcher">ランチャー</h2>
+        <p>
+          <kbd>⌥</kbd> <kbd>Space</kbd> で開き、アプリ名を入力すると候補が出ます。<kbd>↑</kbd> <kbd>↓</kbd> で選び、<kbd>↩</kbd> で起動します。
+        </p>
+        <ul>
+          <li>名前の一部（「note」でメモ）、頭文字（「vsc」で Visual Studio Code）でも見つかります。</li>
+          <li>英語名と日本語名のどちらでも探せます（「settings」「設定」のどちらでもシステム設定）。</li>
+          <li>探す場所は「/Applications」「/System/Applications」「~/Applications」などです。ほかのフォルダは<a href="#settings">設定</a>で追加できます。</li>
+        </ul>
+
+        <h2 id="calculator">計算</h2>
+        <p>
+          ランチャーに式を入力すると、最初の候補に答えが出ます。<kbd>↩</kbd> で答えがクリップボードに入ります。
+        </p>
+        <table>
+          <thead>
+            <tr><th scope="col">入力</th><th scope="col">答え</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>1+5</code></td><td>6</td></tr>
+            <tr><td><code>(2+3)*4</code></td><td>20</td></tr>
+            <tr><td><code>10/4</code></td><td>2.5</td></tr>
+            <tr><td><code>2^10</code></td><td>1024</td></tr>
+            <tr><td><code>10 % 3</code></td><td>1（割った余り）</td></tr>
+            <tr><td><code>１＋５</code>、<code>3×4</code>、<code>8÷2</code></td><td>全角の数字と記号も使えます</td></tr>
+            <tr><td><code>1,000*2</code></td><td>2000（桁区切りのカンマは無視します）</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="clipboard">クリップボード履歴</h2>
+        <p>
+          コピーしたテキストは自動で記録されます。<kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>C</kbd> で一覧を開き、入力して絞り込み、<kbd>↩</kbd> で選んだものを使っていたアプリに貼り付けます。
+        </p>
+        <ul>
+          <li>記録するのはテキストだけです。画像やファイルは記録しません。</li>
+          <li>複数の語をスペースで区切ると、すべてを含むものに絞り込みます。</li>
+          <li>同じ内容をもう一度コピーすると、重複せずに一番上へ移動します。</li>
+          <li>件数と保持期間（初期値は 200 件・3 か月）を超えたものは古い順に消えます。</li>
+        </ul>
+
+        <h2 id="keys">キー操作</h2>
+        <table>
+          <thead>
+            <tr><th scope="col">キー</th><th scope="col">動作</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><kbd>⌥</kbd> <kbd>Space</kbd></td><td>ランチャーを開く・閉じる</td></tr>
+            <tr><td><kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>C</kbd></td><td>クリップボード履歴を開く・閉じる</td></tr>
+            <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>候補を選ぶ</td></tr>
+            <tr><td><kbd>↩</kbd></td><td>起動する／コピーする／貼り付ける</td></tr>
+            <tr><td><kbd>esc</kbd></td><td>閉じる（パネルの外をクリックしても閉じます）</td></tr>
+            <tr><td><kbd>⌘</kbd> <kbd>A</kbd> <kbd>C</kbd> <kbd>V</kbd> <kbd>X</kbd> <kbd>Z</kbd></td><td>入力欄の全選択・コピー・貼り付け・カット・取り消し</td></tr>
+          </tbody>
+        </table>
+        <p>ショートカットは<a href="#settings">設定</a>で変えられます。</p>
+
+        <h2 id="settings">設定</h2>
+        <p>
+          メニューバーのアイコンから「設定…」を選ぶと設定ウィンドウが開きます。変更はすぐに保存され、再起動しなくても反映されます。
+        </p>
+        <table>
+          <thead>
+            <tr><th scope="col">タブ</th><th scope="col">項目</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>一般</td><td>ログイン時に起動、ランチャーのショートカット、設定ファイルを開く</td></tr>
+            <tr><td>ランチャー</td><td>表示する候補の数、検索範囲（フォルダの追加・削除）</td></tr>
+            <tr><td>クリップボード</td><td>ビューアのショートカット、保持する件数、保持期間、すべての履歴を消去</td></tr>
+          </tbody>
+        </table>
+        <h3>ショートカットを変える</h3>
+        <p>
+          ショートカットのボタンを押し、新しいキーの組み合わせを入力します。<kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>⌃</kbd> <kbd>⇧</kbd>のどれかと組み合わせてください（F1〜F12 は単独でも使えます）。<kbd>esc</kbd> で取り消します。
+        </p>
+        <h3>設定ファイル</h3>
+        <p>設定は次のファイルに保存されます。直接編集した場合は、アプリを再起動すると反映されます。</p>
+        <pre><code>~/Library/Application Support/RimbleLauncher/config.toml</code></pre>
+
+        <h2 id="privacy">プライバシー</h2>
+        <ul>
+          <li>Rimble Launcher はインターネットに接続しません。入力内容や履歴を外部に送ることはありません。</li>
+          <li>
+            クリップボード履歴は <code>~/Library/Application Support/RimbleLauncher/clipboard_history.json</code>に、あなただけが読める権限で保存されます。
+          </li>
+          <li>パスワードマネージャなどが「非公開」として扱うコピーは記録しません。</li>
+          <li>履歴は設定の「すべての履歴を消去…」でいつでも消せます。</li>
+        </ul>
+
+        <h2 id="troubleshooting">困ったとき</h2>
+        <h3>ショートカットを押しても開かない</h3>
+        <p>
+          ほかのアプリが同じショートカットを使っていると、そちらが優先されます。特に Alfred や Raycast は<kbd>⌥</kbd> <kbd>Space</kbd> を使うことが多いので、そのアプリのショートカットを変えるか、
+          Rimble Launcher の設定で別の組み合わせにしてください。
+        </p>
+        <h3>履歴から選んでも貼り付けられない</h3>
+        <p>
+          <a href="#accessibility">アクセシビリティの許可</a>がオフになっています。アプリを更新したあとは許可が外れることがあるので、一覧から Rimble Launcher を一度削除し、もう一度オンにしてください。
+        </p>
+        <h3>アプリが候補に出てこない</h3>
+        <p>
+          標準の場所以外にあるアプリは、設定の「ランチャー → 検索範囲」でそのフォルダを追加してください。インストールしたばかりのアプリは、30 秒ほどで候補に出るようになります。
+        </p>
+        <h3>終了したい</h3>
+        <p>メニューバーのアイコンから「Rimble Launcher を終了」を選びます。</p>
+
+        <h2 id="uninstall">アンインストール</h2>
+        <ol class="steps">
+          <li>メニューバーのアイコンから「Rimble Launcher を終了」を選びます。</li>
+          <li>「アプリケーション」フォルダの Rimble Launcher をゴミ箱に入れます。</li>
+          <li>
+            設定と履歴も消す場合は、Finder の「移動 → フォルダへ移動」で<code>~/Library/Application Support/RimbleLauncher</code> を開き、フォルダごとゴミ箱に入れます。
+          </li>
+        </ol>
+
+        <h2 id="source">ソースコード</h2>
+        <p>
+          ソースコードは <a href="https://github.com/hidemikimura/rimble-launcher">GitHub</a> で公開しています。不具合の報告や要望は <a href="https://github.com/hidemikimura/rimble-launcher/issues">Issues</a> へどうぞ。自分でビルドする場合は、Rust を入れてから次を実行します。
+        </p>
+        <pre><code>git clone https://github.com/hidemikimura/rimble-launcher.git
+cd rimble-launcher
+scripts/bundle.sh --install</code></pre>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      <div>
+        <span>Rimble Launcher</span>
+        <span>
+          <a href="/">トップ</a>
+          <a href="https://github.com/hidemikimura/rimble-launcher">ソースコード</a>
+          <a href="https://github.com/hidemikimura/rimble-launcher/releases">リリース</a>
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>

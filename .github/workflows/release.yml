@@ -1,0 +1,45 @@
+# Publishes Rimble-Launcher.dmg to GitHub Releases when a version tag is pushed.
+#   git tag v0.1.0 && git push origin v0.1.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches Cargo.toml version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match Cargo.toml version ${version}"
+            exit 1
+          fi
+
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal --target aarch64-apple-darwin
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build DMG
+        run: scripts/make_dmg.sh
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" target/Rimble-Launcher.dmg --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" target/Rimble-Launcher.dmg \
+              --title "Rimble Launcher ${GITHUB_REF_NAME#v}" \
+              --notes-file .github/release-notes.md
+          fi

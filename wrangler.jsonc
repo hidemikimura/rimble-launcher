@@ -1,0 +1,15 @@
+// Cloudflare Workers (static assets only) for https://rimble-launcher.io
+// Deploy: npx wrangler deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rimble-launcher-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site/public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "rimble-launcher.io", "custom_domain": true }
+  ]
+}
