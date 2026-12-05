@@ -28,6 +28,7 @@ pub struct SettingsViews {
     pub launcher_recorder: Retained<NSButton>,
     pub clipboard_recorder: Retained<NSButton>,
     pub login_checkbox: Retained<NSButton>,
+    pub update_checkbox: Retained<NSButton>,
     pub paths_table: Retained<NSTableView>,
     pub history_count: Retained<NSTextField>,
     pub visible_rows: Retained<NSPopUpButton>,
@@ -37,7 +38,8 @@ pub struct SettingsViews {
 
 pub fn build(mtm: MainThreadMarker, target: &SettingsTarget, config: &Config) -> SettingsViews {
     let any: &AnyObject = target;
-    let (general, launcher_recorder, login_checkbox) = general_tab(mtm, any);
+    let GeneralTab { view: general, launcher_recorder, login_checkbox, update_checkbox } =
+        general_tab(mtm, any);
     let (launcher, paths_table, visible_rows) = launcher_tab(mtm, target, config);
     let (clipboard, clipboard_recorder, history_limit, retention, history_count) =
         clipboard_tab(mtm, any, config);
@@ -65,6 +67,7 @@ pub fn build(mtm: MainThreadMarker, target: &SettingsTarget, config: &Config) ->
         launcher_recorder,
         clipboard_recorder,
         login_checkbox,
+        update_checkbox,
         paths_table,
         history_count,
         visible_rows,
@@ -85,15 +88,26 @@ fn tab_item(mtm: MainThreadMarker, view: &NSView, title: &str, symbol: &str) -> 
     item
 }
 
-fn general_tab(
-    mtm: MainThreadMarker,
-    target: &AnyObject,
-) -> (Retained<NSView>, Retained<NSButton>, Retained<NSButton>) {
+struct GeneralTab {
+    view: Retained<NSView>,
+    launcher_recorder: Retained<NSButton>,
+    login_checkbox: Retained<NSButton>,
+    update_checkbox: Retained<NSButton>,
+}
+
+fn general_tab(mtm: MainThreadMarker, target: &AnyObject) -> GeneralTab {
     let mut form = Form::new(mtm);
 
     let y = form.row("ログイン時に起動:");
     let login = form::checkbox(mtm, "Rimble Launcher を自動で開く", target, sel!(loginItemChanged:));
     form.place(&login, y, CONTROL_WIDTH, form::ROW_HEIGHT);
+
+    let y = form.row("アップデート:");
+    let updates = form::checkbox(mtm, "新しいバージョンを自動で確認する", target, sel!(updateCheckChanged:));
+    form.place(&updates, y, CONTROL_WIDTH, form::ROW_HEIGHT);
+    form.note(
+        "起動後と 1 日 1 回、GitHub に最新版を問い合わせます。\n更新はメニューバーのメニューから行います。",
+    );
 
     let y = form.row("ランチャーのショートカット:");
     let recorder = form::button(mtm, "", target, sel!(recordLauncherHotkey:));
@@ -105,7 +119,12 @@ fn general_tab(
     form.place(&open, y, WIDE_BUTTON_WIDTH, form::ROW_HEIGHT);
     form.note(&format!("Rimble Launcher {}", env!("CARGO_PKG_VERSION")));
 
-    (form.view.into_super(), recorder, login)
+    GeneralTab {
+        view: form.view.into_super(),
+        launcher_recorder: recorder,
+        login_checkbox: login,
+        update_checkbox: updates,
+    }
 }
 
 fn launcher_tab(

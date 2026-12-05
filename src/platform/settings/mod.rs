@@ -109,6 +109,11 @@ impl SettingsController {
         }
         let login_on = login_item::state() != LoginItemState::Disabled;
         views.login_checkbox.setState(if login_on { NSControlStateValueOn } else { NSControlStateValueOff });
+        views.update_checkbox.setState(if config.check_for_updates {
+            NSControlStateValueOn
+        } else {
+            NSControlStateValueOff
+        });
         views
             .history_count
             .setStringValue(&NSString::from_str(&format!("現在 {} 件", self.app.history_len())));
@@ -290,6 +295,11 @@ impl SettingsController {
             self.app.clear_history();
             self.refresh();
         }
+    }
+
+    pub fn toggle_update_check(&self) {
+        let want = self.views().is_some_and(|v| v.update_checkbox.state() == NSControlStateValueOn);
+        self.update(|config| Config { check_for_updates: want, ..config.clone() });
     }
 
     pub fn toggle_login_item(&self) {

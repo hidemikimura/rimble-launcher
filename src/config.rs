@@ -32,6 +32,8 @@ pub struct Config {
     pub visible_rows: usize,
     /// Extra folders searched for applications (`~` is the home folder).
     pub search_paths: Vec<String>,
+    /// Check for a new version shortly after launch and then once a day.
+    pub check_for_updates: bool,
 }
 
 impl Default for Config {
@@ -43,6 +45,7 @@ impl Default for Config {
             clipboard_retention_days: DEFAULT_RETENTION_DAYS,
             visible_rows: DEFAULT_VISIBLE_ROWS,
             search_paths: Vec::new(),
+            check_for_updates: true,
         }
     }
 }
@@ -147,7 +150,9 @@ fn default_file_contents() -> String {
          # 一度に表示する候補の行数\n\
          visible_rows = {DEFAULT_VISIBLE_ROWS}\n\
          # アプリを探す追加フォルダ (例: [\"~/Developer/Apps\", \"/opt/homebrew/Caskroom\"])\n\
-         search_paths = []\n"
+         search_paths = []\n\
+         # 新しいバージョンを自動で確認する (起動後と 1 日 1 回)\n\
+         check_for_updates = true\n"
     )
 }
 
@@ -159,6 +164,13 @@ mod tests {
     #[test]
     fn default_file_round_trips_to_default_config() {
         assert_eq!(Config::from_toml(&default_file_contents()).unwrap(), Config::default());
+    }
+
+    #[test]
+    fn update_checks_are_on_unless_turned_off() {
+        assert!(Config::default().check_for_updates);
+        assert!(Config::from_toml("visible_rows = 5").unwrap().check_for_updates);
+        assert!(!Config::from_toml("check_for_updates = false").unwrap().check_for_updates);
     }
 
     #[test]

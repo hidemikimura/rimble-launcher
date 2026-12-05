@@ -10,13 +10,17 @@ use objc2_foundation::NSString;
 
 use crate::config::Config;
 
-const STATUS_SYMBOL: &str = "sparkle.magnifyingglass";
+pub const STATUS_SYMBOL: &str = "sparkle.magnifyingglass";
+/// Position of "設定…" in the menu entries below.
+const SETTINGS_INDEX: usize = 3;
 
-/// `target` handles the panel actions, `settings` handles `openSettings:`.
+/// `target` handles the panel actions, `settings` handles `openSettings:`;
+/// `update_item` (check for / install updates) is placed above the settings.
 pub fn install(
     mtm: MainThreadMarker,
     target: &AnyObject,
     settings: &AnyObject,
+    update_item: &NSMenuItem,
     config: &Config,
 ) -> Retained<NSStatusItem> {
     let item = NSStatusBar::systemStatusBar().statusItemWithLength(NSVariableStatusItemLength);
@@ -42,7 +46,10 @@ pub fn install(
         (String::new(), None, None),
         ("Rimble Launcher を終了".into(), Some(sel!(terminate:)), Some(&app)),
     ];
-    for (title, action, item_target) in entries {
+    for (index, (title, action, item_target)) in entries.into_iter().enumerate() {
+        if index == SETTINGS_INDEX {
+            menu.addItem(update_item);
+        }
         menu.addItem(&menu_item(mtm, &title, action, item_target));
     }
     item.setMenu(Some(&menu));

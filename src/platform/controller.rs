@@ -24,6 +24,7 @@ use super::keystroke;
 use super::panel::{PanelUi, RowModel};
 use super::pasteboard;
 use super::preview::PreviewModel;
+use super::update_controller::UpdateController;
 use crate::clipboard_history::ClipboardHistory;
 use crate::config::Config;
 use crate::format;
@@ -90,6 +91,7 @@ pub struct Controller {
     apps: AppIndex,
     icons: IconCache,
     writer: HistoryWriter,
+    updates: Rc<UpdateController>,
 }
 
 impl Controller {
@@ -123,12 +125,17 @@ impl Controller {
                 apps,
                 icons: IconCache::default(),
                 writer,
+                updates: UpdateController::new(mtm, config.check_for_updates),
             }
         })
     }
 
     pub fn delegate(&self) -> &EventDelegate {
         &self.delegate
+    }
+
+    pub fn updates(&self) -> &Rc<UpdateController> {
+        &self.updates
     }
 
     /// Shows the panel in `mode`, or hides it if it is already showing that mode.
@@ -177,6 +184,7 @@ impl Controller {
     /// Applies changed settings immediately (hotkeys are handled elsewhere).
     pub fn apply_config(&self, config: &Config) {
         self.hide();
+        self.updates.set_auto_check(config.check_for_updates);
         self.ui.set_visible_rows(self.mtm, config.visible_rows);
         self.apps.set_extra_roots(config.expanded_search_paths(self.paths.home()));
         let mut state = self.state.borrow_mut();

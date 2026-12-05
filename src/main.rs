@@ -47,7 +47,11 @@ fn run(mtm: MainThreadMarker) -> Result<(), String> {
         eprintln!("{error}");
     }
     let settings = SettingsController::new(mtm, paths, config.clone(), Rc::clone(&controller), hotkeys);
-    let _status_item = status_item::install(mtm, controller.delegate(), settings.target(), &config);
+    let updates = controller.updates();
+    let status_item =
+        status_item::install(mtm, controller.delegate(), settings.target(), updates.menu_item(), &config);
+    updates.attach(status_item);
+    updates.start();
     controller.start_monitoring();
 
     app.run();

@@ -103,6 +103,11 @@ define_class!(
             self.with(|c| c.toggle_login_item());
         }
 
+        #[unsafe(method(updateCheckChanged:))]
+        fn update_check_changed(&self, _sender: Option<&AnyObject>) {
+            self.with(|c| c.toggle_update_check());
+        }
+
         #[unsafe(method(openConfigFile:))]
         fn open_config_file(&self, _sender: Option<&AnyObject>) {
             self.with(|c| c.open_config_file());

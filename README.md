@@ -42,7 +42,7 @@ scripts/bundle.sh --install
 
 | タブ | 項目 |
 |---|---|
-| 一般 | ログイン時に起動、ランチャーのショートカット、設定ファイルを開く |
+| 一般 | ログイン時に起動、アップデートの自動確認、ランチャーのショートカット、設定ファイルを開く |
 | ランチャー | 表示する候補の数、検索範囲（フォルダの追加・削除） |
 | クリップボード | ビューアのショートカット、保持する件数、保持期間、すべての履歴を消去 |
 
@@ -78,6 +78,19 @@ swift scripts/make_icon.swift   # アプリアイコン (resources/AppIcon.icns)
 | `src/platform/` | AppKit の UI、Carbon のホットキー、ペーストボード、`⌘V` の送信 |
 | `src/platform/settings/` | 設定ウィンドウ（初めて開いたときに作るので、起動は遅くなりません） |
 
+## 自動更新
+
+起動して数秒後と 1 日 1 回、`https://github.com/hidemikimura/rimble-launcher/releases/latest/download/latest.json` を確認します。新しい版があると、メニューバーのアイコンが変わり、メニューに「バージョン ○○ に更新して再起動…」が出ます。選ぶと zip をダウンロードし、サイズと SHA-256、Developer ID の署名（実行中のアプリと同じチーム）、バージョンを確かめてから入れ替えて再起動します。
+
+- Developer ID で署名していないビルド（`scripts/bundle.sh` のアドホック署名など）は更新しません。
+- 手元で試すときは、環境変数 `RIMBLE_UPDATE_URL` で `latest.json` の URL を差し替えられます（`http://127.0.0.1:<port>/` も可）。
+
+| ファイル | 役割 |
+|---|---|
+| `src/update.rs` `src/update_state.rs` | 更新情報の検証・版の比較、確認と更新の状態（AppKit に依存しない） |
+| `src/platform/updater.rs` | curl・ditto・codesign を使ったダウンロード、検証、入れ替え |
+| `src/platform/update_controller.rs` | 自動確認のタイマー、メニュー、確認ダイアログ |
+
 ## リリース
 
 署名と公証はこの Mac で行い、GitHub Releases へは `gh` で上げます。GitHub に署名用の鍵や Secrets は置きません。
@@ -89,8 +102,8 @@ xcrun notarytool store-credentials rimble-notary --apple-id <Apple ID> --team-id
 ```
 
 ```bash
-scripts/release.sh build 0.1.1     # バージョン更新・テスト・署名・公証・dmg 作成
-scripts/release.sh publish 0.1.1   # コミット・タグ・プッシュ・GitHub Releases に公開
+scripts/release.sh build 0.1.3     # バージョン更新・テスト・署名・公証、dmg・更新用 zip・latest.json の作成
+scripts/release.sh publish 0.1.3   # コミット・タグ・プッシュ・GitHub Releases に公開（3 ファイル）
 ```
 
 ドキュメントサイト（`site/`）は、master にプッシュすると Cloudflare Workers Builds が自動で公開します。

@@ -14,4 +14,6 @@ pub mod pasteboard;
 pub mod preview;
 pub mod settings;
 pub mod status_item;
+pub mod update_controller;
+pub mod updater;
 pub mod views;

@@ -207,7 +207,8 @@ fn row_frame(index: usize, list_width: f64) -> NSRect {
 /// A clear view that holds the glass inset by `SHADOW_MARGIN` on every side.
 fn make_shadow_container(mtm: MainThreadMarker, glass: &NSGlassEffectView) -> Retained<NSView> {
     let frame = window_frame(0.0, FIELD_AREA_HEIGHT, PANEL_WIDTH, FIELD_AREA_HEIGHT);
-    let container = NSView::initWithFrame(NSView::alloc(mtm), rect(0.0, 0.0, frame.size.width, frame.size.height));
+    let container =
+        NSView::initWithFrame(NSView::alloc(mtm), rect(0.0, 0.0, frame.size.width, frame.size.height));
     glass.setFrame(rect(SHADOW_MARGIN, SHADOW_MARGIN, PANEL_WIDTH, FIELD_AREA_HEIGHT));
     glass.setAutoresizingMask(
         NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable,

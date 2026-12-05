@@ -17,6 +17,8 @@ pub mod platform;
 pub mod search;
 pub mod selection;
 pub mod settings_choices;
+pub mod update;
+pub mod update_state;
 
 #[cfg(test)]
 mod test_support;
