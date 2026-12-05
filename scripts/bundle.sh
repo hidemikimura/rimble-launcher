@@ -1,6 +1,9 @@
 #!/bin/zsh
 # Builds "Rimble Launcher.app" (release, Apple Silicon) into target/bundle/.
 # Usage: scripts/bundle.sh [--install]   (--install copies it to ~/Applications)
+#
+# Signing: ad-hoc by default. Set CODESIGN_IDENTITY (e.g. "Developer ID Application")
+# to sign for distribution with the hardened runtime and a secure timestamp.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -15,7 +18,14 @@ mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
 cp target/aarch64-apple-darwin/release/rimble-launcher "$BUNDLE/Contents/MacOS/"
 sed "s/__VERSION__/${VERSION}/g" resources/Info.plist > "$BUNDLE/Contents/Info.plist"
 cp resources/AppIcon.icns "$BUNDLE/Contents/Resources/"
-codesign --force --sign - --identifier app.rimble.launcher "$BUNDLE"
+SIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
+if [[ "$SIGN_IDENTITY" == "-" ]]; then
+    codesign --force --sign - --identifier app.rimble.launcher "$BUNDLE"
+else
+    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" \
+        --identifier app.rimble.launcher "$BUNDLE"
+    codesign --verify --strict --verbose=2 "$BUNDLE"
+fi
 
 echo "Built: $BUNDLE"
 
