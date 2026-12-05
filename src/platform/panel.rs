@@ -27,6 +27,9 @@ const SUBTITLE_FONT_SIZE: f64 = 11.5;
 const LIST_PADDING: f64 = 8.0;
 const HORIZONTAL_INSET: f64 = 18.0;
 const CORNER_RADIUS: f64 = 22.0;
+/// Transparent border around the glass so its shadow is not clipped by the window
+/// (a clipped shadow shows up as grey corners over light backgrounds).
+const SHADOW_MARGIN: f64 = 32.0;
 const ROW_CORNER_RADIUS: f64 = 12.0;
 const SELECTION_ALPHA: f64 = 0.28;
 /// Top edge of the panel as a fraction of the screen's visible height.
@@ -68,7 +71,7 @@ impl PanelUi {
         let glass = NSGlassEffectView::new(mtm);
         glass.setCornerRadius(CORNER_RADIUS);
         glass.setContentView(Some(&content));
-        panel.setContentView(Some(&glass));
+        panel.setContentView(Some(&make_shadow_container(mtm, &glass)));
 
         content.addSubview(&make_search_icon(mtm));
         let field = make_field(mtm);
@@ -129,8 +132,7 @@ impl PanelUi {
         let shown = models.len().min(rows.len());
         let list_height = if shown == 0 { 0.0 } else { shown as f64 * ROW_HEIGHT + LIST_PADDING * 2.0 };
         let height = FIELD_AREA_HEIGHT + list_height;
-        let frame = rect(self.left_x.get(), self.top_y.get() - height, PANEL_WIDTH, height);
-        self.panel.setFrame_display(frame, true);
+        self.panel.setFrame_display(window_frame(self.left_x.get(), self.top_y.get(), height), true);
     }
 
     /// Positions the panel on the screen under the mouse and focuses the field.
@@ -139,9 +141,8 @@ impl PanelUi {
             self.left_x.set(visible.origin.x + (visible.size.width - PANEL_WIDTH) / 2.0);
             self.top_y.set(visible.origin.y + visible.size.height * TOP_POSITION_RATIO);
         }
-        let mut frame = self.panel.frame();
-        frame.origin = NSPoint::new(self.left_x.get(), self.top_y.get() - frame.size.height);
-        self.panel.setFrame_display(frame, true);
+        let height = self.panel.frame().size.height - SHADOW_MARGIN * 2.0;
+        self.panel.setFrame_display(window_frame(self.left_x.get(), self.top_y.get(), height), true);
         self.panel.makeKeyAndOrderFront(None);
         self.panel.makeFirstResponder(Some(&self.field));
     }
@@ -155,8 +156,30 @@ fn rect(x: f64, y: f64, width: f64, height: f64) -> NSRect {
     NSRect::new(NSPoint::new(x, y), NSSize::new(width, height))
 }
 
+/// The window frame for a glass panel whose top-left corner is at (`left`, `top`).
+fn window_frame(left: f64, top: f64, glass_height: f64) -> NSRect {
+    rect(
+        left - SHADOW_MARGIN,
+        top - glass_height - SHADOW_MARGIN,
+        PANEL_WIDTH + SHADOW_MARGIN * 2.0,
+        glass_height + SHADOW_MARGIN * 2.0,
+    )
+}
+
+/// A clear view that holds the glass inset by `SHADOW_MARGIN` on every side.
+fn make_shadow_container(mtm: MainThreadMarker, glass: &NSGlassEffectView) -> Retained<NSView> {
+    let frame = window_frame(0.0, FIELD_AREA_HEIGHT, FIELD_AREA_HEIGHT);
+    let container = NSView::initWithFrame(NSView::alloc(mtm), rect(0.0, 0.0, frame.size.width, frame.size.height));
+    glass.setFrame(rect(SHADOW_MARGIN, SHADOW_MARGIN, PANEL_WIDTH, FIELD_AREA_HEIGHT));
+    glass.setAutoresizingMask(
+        NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable,
+    );
+    container.addSubview(glass);
+    container
+}
+
 fn make_panel(mtm: MainThreadMarker) -> Retained<LauncherPanel> {
-    let panel = LauncherPanel::new(mtm, rect(0.0, 0.0, PANEL_WIDTH, FIELD_AREA_HEIGHT));
+    let panel = LauncherPanel::new(mtm, window_frame(0.0, FIELD_AREA_HEIGHT, FIELD_AREA_HEIGHT));
     panel.setLevel(NSStatusWindowLevel);
     panel.setCollectionBehavior(
         NSWindowCollectionBehavior::CanJoinAllSpaces
