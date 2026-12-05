@@ -77,3 +77,20 @@ swift scripts/make_icon.swift   # アプリアイコン (resources/AppIcon.icns)
 | `src/config.rs` `src/hotkey_spec.rs` `src/settings_choices.rs` | 設定ファイル、ショートカットの解析と表示、設定画面の選択肢 |
 | `src/platform/` | AppKit の UI、Carbon のホットキー、ペーストボード、`⌘V` の送信 |
 | `src/platform/settings/` | 設定ウィンドウ（初めて開いたときに作るので、起動は遅くなりません） |
+
+## リリース
+
+署名と公証はこの Mac で行い、GitHub Releases へは `gh` で上げます。GitHub に署名用の鍵や Secrets は置きません。
+
+前提（1回だけ）: キーチェーンに Developer ID Application 証明書があり、公証の認証情報を保存してあること。
+
+```bash
+xcrun notarytool store-credentials rimble-notary --apple-id <Apple ID> --team-id <チームID>
+```
+
+```bash
+scripts/release.sh build 0.1.1     # バージョン更新・テスト・署名・公証・dmg 作成
+scripts/release.sh publish 0.1.1   # コミット・タグ・プッシュ・GitHub Releases に公開
+```
+
+ドキュメントサイト（`site/`）は、master にプッシュすると Cloudflare Workers Builds が自動で公開します。
