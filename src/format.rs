@@ -34,14 +34,40 @@ pub fn relative_time(copied_at: u64, now: u64) -> String {
 
 /// Subtitle for a clipboard entry: character count, line count and age.
 pub fn clip_details(text: &str, copied_at: u64, now: u64) -> String {
+    format!("{} · {}", clip_stats(text), relative_time(copied_at, now))
+}
+
+/// Character count, plus the line count when there is more than one line.
+pub fn clip_stats(text: &str) -> String {
     let chars = text.chars().count();
     let lines = text.lines().count().max(1);
-    let age = relative_time(copied_at, now);
-    if lines > 1 {
-        format!("{chars}文字 · {lines}行 · {age}")
-    } else {
-        format!("{chars}文字 · {age}")
+    if lines > 1 { format!("{chars}文字 · {lines}行") } else { format!("{chars}文字") }
+}
+
+/// The start of `text` for the preview pane: at most `max_chars` characters and
+/// `max_lines` lines, ending in `…` when anything was left out.
+pub fn preview_body(text: &str, max_chars: usize, max_lines: usize) -> String {
+    let mut kept = String::new();
+    let mut chars = 0;
+    for (index, line) in text.split('\n').enumerate() {
+        if index == max_lines {
+            kept.push('\n');
+            kept.push(ELLIPSIS);
+            return kept;
+        }
+        if index > 0 {
+            kept.push('\n');
+        }
+        for c in line.chars() {
+            if chars == max_chars {
+                kept.push(ELLIPSIS);
+                return kept;
+            }
+            kept.push(c);
+            chars += 1;
+        }
     }
+    kept
 }
 
 /// Path with the home directory shown as `~`.
@@ -81,6 +107,27 @@ mod tests {
     fn clip_details_mentions_lines_only_when_multiline() {
         assert_eq!(clip_details("abc", 0, 0), "3文字 · たった今");
         assert_eq!(clip_details("a\nb", 0, 120), "3文字 · 2行 · 2分前");
+    }
+
+    #[test]
+    fn preview_body_keeps_short_text_unchanged() {
+        assert_eq!(preview_body("line 1\n  line 2", 100, 10), "line 1\n  line 2");
+    }
+
+    #[test]
+    fn preview_body_cuts_by_characters() {
+        assert_eq!(preview_body("あいうえお", 3, 10), "あいう…");
+    }
+
+    #[test]
+    fn preview_body_cuts_by_lines() {
+        assert_eq!(preview_body("a\nb\nc\nd", 100, 2), "a\nb\n…");
+    }
+
+    #[test]
+    fn clip_stats_counts_characters_and_lines() {
+        assert_eq!(clip_stats("abc"), "3文字");
+        assert_eq!(clip_stats("ab\nc"), "4文字 · 2行");
     }
 
     #[test]

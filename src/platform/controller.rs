@@ -23,8 +23,10 @@ use super::icons::IconCache;
 use super::keystroke;
 use super::panel::{PanelUi, RowModel};
 use super::pasteboard;
+use super::preview::PreviewModel;
 use crate::clipboard_history::ClipboardHistory;
 use crate::config::Config;
+use crate::format;
 use crate::history_writer::HistoryWriter;
 use crate::paths::Paths;
 use crate::search::{self, Action, Item};
@@ -35,6 +37,11 @@ const CLIPBOARD_POLL_INTERVAL: Duration = Duration::from_millis(400);
 const PASTE_DELAY: Duration = Duration::from_millis(60);
 const LAUNCHER_PLACEHOLDER: &str = "Rimble Search — アプリ名や計算式を入力";
 const CLIPBOARD_PLACEHOLDER: &str = "クリップボード履歴を検索";
+/// The preview pane shows at most this much of an entry (entries can be 256 KB).
+const PREVIEW_MAX_CHARS: usize = 3_000;
+const PREVIEW_MAX_LINES: usize = 80;
+const EMPTY_HISTORY_MESSAGE: &str = "コピーしたテキストがここに表示されます。";
+const NO_MATCH_MESSAGE: &str = "一致する履歴がありません。";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -237,7 +244,27 @@ impl Controller {
                 selected: index == state.selection.selected,
             })
             .collect();
-        self.ui.render(&models);
+        let preview = (state.mode == Mode::Clipboard).then(|| self.preview_text(&state));
+        let preview_model = preview.as_ref().map(|(body, stats, copied_at)| PreviewModel {
+            body,
+            stats,
+            copied_at: *copied_at,
+        });
+        self.ui.render(&models, preview_model.as_ref());
+    }
+
+    /// Body, size line and copy time for the clipboard preview of the selected item.
+    fn preview_text(&self, state: &State) -> (String, String, Option<u64>) {
+        let selected = state.items.get(state.selection.selected).and_then(|item| item.preview.as_ref());
+        match selected {
+            Some(preview) => (
+                format::preview_body(&preview.text, PREVIEW_MAX_CHARS, PREVIEW_MAX_LINES),
+                format::clip_stats(&preview.text),
+                Some(preview.copied_at),
+            ),
+            None if state.history.entries().is_empty() => (EMPTY_HISTORY_MESSAGE.into(), String::new(), None),
+            None => (NO_MATCH_MESSAGE.into(), String::new(), None),
+        }
     }
 
     fn execute_selected(&self) {

@@ -31,12 +31,21 @@ pub enum Icon {
     Symbol(&'static str),
 }
 
+/// What the clipboard preview pane shows for an item.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Preview {
+    pub text: Arc<str>,
+    /// Unix seconds.
+    pub copied_at: u64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
     pub title: String,
     pub subtitle: String,
     pub icon: Icon,
     pub action: Action,
+    pub preview: Option<Preview>,
 }
 
 /// Launcher results: an inline calculation (if any) followed by apps ranked
@@ -51,6 +60,7 @@ pub fn launcher_items(query: &str, apps: &[AppEntry], home: &Path) -> Vec<Item> 
         subtitle: format!("{query} の計算結果 — Enter でコピー"),
         icon: Icon::Symbol("equal.circle.fill"),
         action: Action::Copy(result),
+        preview: None,
     });
     calculation
         .into_iter()
@@ -82,6 +92,7 @@ fn app_item(app: &AppEntry, home: &Path) -> Item {
         subtitle: format::tilde_path(&app.path, home),
         icon: Icon::File(app.path.clone()),
         action: Action::Open(app.path.clone()),
+        preview: None,
     }
 }
 
@@ -95,6 +106,7 @@ pub fn clipboard_items(query: &str, history: &ClipboardHistory, now: u64) -> Vec
             subtitle: format::clip_details(&entry.text, entry.copied_at, now),
             icon: Icon::Symbol("doc.on.clipboard"),
             action: Action::Paste(Arc::clone(&entry.text)),
+            preview: Some(Preview { text: Arc::clone(&entry.text), copied_at: entry.copied_at }),
         })
         .collect()
 }
@@ -151,6 +163,19 @@ mod tests {
         assert_eq!(items[0].title, "first line");
         assert_eq!(items[0].subtitle, "22文字 · 2行 · 1分前");
         assert_eq!(items[0].action, Action::Paste(Arc::from("first line\nsecond line")));
+    }
+
+    #[test]
+    fn clipboard_items_carry_full_text_for_the_preview() {
+        let history = ClipboardHistory::new(10).with_copied("full\ntext", 42).unwrap();
+        let items = clipboard_items("", &history, 60);
+        assert_eq!(items[0].preview, Some(Preview { text: Arc::from("full\ntext"), copied_at: 42 }));
+    }
+
+    #[test]
+    fn launcher_items_have_no_preview() {
+        let items = launcher_items("1+5", &[app("Safari", None)], Path::new("/Users/me"));
+        assert!(items.iter().all(|item| item.preview.is_none()));
     }
 
     #[test]

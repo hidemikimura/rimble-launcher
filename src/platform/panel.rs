@@ -13,9 +13,13 @@ use objc2_app_kit::{
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
 use super::delegate::EventDelegate;
+use super::preview::{PreviewModel, PreviewPane};
 use super::views::{FlippedView, LauncherPanel};
 
 const PANEL_WIDTH: f64 = 700.0;
+/// Clipboard history is wider: the list on the left, the preview on the right.
+const PREVIEW_PANEL_WIDTH: f64 = 900.0;
+const PREVIEW_LIST_WIDTH: f64 = 440.0;
 const FIELD_AREA_HEIGHT: f64 = 64.0;
 const FIELD_HEIGHT: f64 = 32.0;
 const FIELD_FONT_SIZE: f64 = 24.0;
@@ -56,9 +60,13 @@ pub struct PanelUi {
     field: Retained<NSTextField>,
     content: Retained<FlippedView>,
     rows: RefCell<Vec<RowViews>>,
+    preview: PreviewPane,
     /// Screen y of the panel's top edge, kept fixed while the height changes.
     top_y: Cell<f64>,
-    left_x: Cell<f64>,
+    /// Screen x of the panel's centre, kept fixed while the width changes.
+    center_x: Cell<f64>,
+    /// Current glass width.
+    width: Cell<f64>,
 }
 
 impl PanelUi {
@@ -78,6 +86,7 @@ impl PanelUi {
         content.addSubview(&field);
         let rows: Vec<RowViews> = (0..visible_rows).map(|i| make_row(mtm, i)).collect();
         rows.iter().for_each(|row| content.addSubview(&row.container));
+        let preview = PreviewPane::new(mtm, &content);
 
         // SAFETY: the delegate is owned by the Controller, which outlives the field.
         unsafe { field.setDelegate(Some(ProtocolObject::from_ref(delegate))) };
@@ -87,8 +96,10 @@ impl PanelUi {
             field,
             content,
             rows: RefCell::new(rows),
+            preview,
             top_y: Cell::new(0.0),
-            left_x: Cell::new(0.0),
+            center_x: Cell::new(0.0),
+            width: Cell::new(PANEL_WIDTH),
         }
     }
 
@@ -120,29 +131,50 @@ impl PanelUi {
         self.panel.isVisible()
     }
 
-    /// Updates the rows and resizes the panel to fit them.
-    pub fn render(&self, models: &[RowModel]) {
+    /// Updates the rows (and the preview pane, when given) and resizes the panel to fit.
+    pub fn render(&self, models: &[RowModel], preview: Option<&PreviewModel>) {
         let rows = self.rows.borrow();
-        for (row, model) in rows.iter().zip(models.iter().map(Some).chain(std::iter::repeat(None))) {
+        let (width, list_width) = match preview {
+            Some(_) => (PREVIEW_PANEL_WIDTH, PREVIEW_LIST_WIDTH),
+            None => (PANEL_WIDTH, PANEL_WIDTH),
+        };
+        let slots = models.iter().map(Some).chain(std::iter::repeat(None));
+        for (index, (row, model)) in rows.iter().zip(slots).enumerate() {
+            row.container.setFrame(row_frame(index, list_width));
             match model {
                 Some(model) => fill_row(row, model),
                 None => row.container.setHidden(true),
             }
         }
-        let shown = models.len().min(rows.len());
+        // The preview pane keeps the full height so its size does not jump while typing.
+        let shown = if preview.is_some() { rows.len() } else { models.len().min(rows.len()) };
         let list_height = if shown == 0 { 0.0 } else { shown as f64 * ROW_HEIGHT + LIST_PADDING * 2.0 };
+        match preview {
+            Some(model) => {
+                let area_width = width - list_width - HORIZONTAL_INSET;
+                self.preview.show(rect(list_width, FIELD_AREA_HEIGHT, area_width, list_height), model);
+            }
+            None => self.preview.hide(),
+        }
+        self.width.set(width);
         let height = FIELD_AREA_HEIGHT + list_height;
-        self.panel.setFrame_display(window_frame(self.left_x.get(), self.top_y.get(), height), true);
+        self.panel.setFrame_display(self.frame_for(height), true);
+    }
+
+    /// Window frame for the current width and `glass_height`, keeping centre and top fixed.
+    fn frame_for(&self, glass_height: f64) -> NSRect {
+        let width = self.width.get();
+        window_frame(self.center_x.get() - width / 2.0, self.top_y.get(), width, glass_height)
     }
 
     /// Positions the panel on the screen under the mouse and focuses the field.
     pub fn show(&self, mtm: MainThreadMarker) {
         if let Some(visible) = screen_under_mouse(mtm).map(|s| s.visibleFrame()) {
-            self.left_x.set(visible.origin.x + (visible.size.width - PANEL_WIDTH) / 2.0);
+            self.center_x.set(visible.origin.x + visible.size.width / 2.0);
             self.top_y.set(visible.origin.y + visible.size.height * TOP_POSITION_RATIO);
         }
         let height = self.panel.frame().size.height - SHADOW_MARGIN * 2.0;
-        self.panel.setFrame_display(window_frame(self.left_x.get(), self.top_y.get(), height), true);
+        self.panel.setFrame_display(self.frame_for(height), true);
         self.panel.makeKeyAndOrderFront(None);
         self.panel.makeFirstResponder(Some(&self.field));
     }
@@ -157,18 +189,24 @@ fn rect(x: f64, y: f64, width: f64, height: f64) -> NSRect {
 }
 
 /// The window frame for a glass panel whose top-left corner is at (`left`, `top`).
-fn window_frame(left: f64, top: f64, glass_height: f64) -> NSRect {
+fn window_frame(left: f64, top: f64, glass_width: f64, glass_height: f64) -> NSRect {
     rect(
         left - SHADOW_MARGIN,
         top - glass_height - SHADOW_MARGIN,
-        PANEL_WIDTH + SHADOW_MARGIN * 2.0,
+        glass_width + SHADOW_MARGIN * 2.0,
         glass_height + SHADOW_MARGIN * 2.0,
     )
 }
 
+/// Frame of row `index` in a list column `list_width` wide.
+fn row_frame(index: usize, list_width: f64) -> NSRect {
+    let y = FIELD_AREA_HEIGHT + LIST_PADDING + index as f64 * ROW_HEIGHT;
+    rect(LIST_PADDING, y, list_width - LIST_PADDING * 2.0, ROW_HEIGHT)
+}
+
 /// A clear view that holds the glass inset by `SHADOW_MARGIN` on every side.
 fn make_shadow_container(mtm: MainThreadMarker, glass: &NSGlassEffectView) -> Retained<NSView> {
-    let frame = window_frame(0.0, FIELD_AREA_HEIGHT, FIELD_AREA_HEIGHT);
+    let frame = window_frame(0.0, FIELD_AREA_HEIGHT, PANEL_WIDTH, FIELD_AREA_HEIGHT);
     let container = NSView::initWithFrame(NSView::alloc(mtm), rect(0.0, 0.0, frame.size.width, frame.size.height));
     glass.setFrame(rect(SHADOW_MARGIN, SHADOW_MARGIN, PANEL_WIDTH, FIELD_AREA_HEIGHT));
     glass.setAutoresizingMask(
@@ -179,7 +217,7 @@ fn make_shadow_container(mtm: MainThreadMarker, glass: &NSGlassEffectView) -> Re
 }
 
 fn make_panel(mtm: MainThreadMarker) -> Retained<LauncherPanel> {
-    let panel = LauncherPanel::new(mtm, window_frame(0.0, FIELD_AREA_HEIGHT, FIELD_AREA_HEIGHT));
+    let panel = LauncherPanel::new(mtm, window_frame(0.0, FIELD_AREA_HEIGHT, PANEL_WIDTH, FIELD_AREA_HEIGHT));
     panel.setLevel(NSStatusWindowLevel);
     panel.setCollectionBehavior(
         NSWindowCollectionBehavior::CanJoinAllSpaces
@@ -242,9 +280,9 @@ fn make_label(mtm: MainThreadMarker, font: &NSFont, color: &NSColor) -> Retained
 }
 
 fn make_row(mtm: MainThreadMarker, index: usize) -> RowViews {
-    let width = PANEL_WIDTH - LIST_PADDING * 2.0;
-    let y = FIELD_AREA_HEIGHT + LIST_PADDING + index as f64 * ROW_HEIGHT;
-    let container = FlippedView::new(mtm, rect(LIST_PADDING, y, width, ROW_HEIGHT));
+    let frame = row_frame(index, PANEL_WIDTH);
+    let width = frame.size.width;
+    let container = FlippedView::new(mtm, frame);
 
     let highlight = NSBox::initWithFrame(NSBox::alloc(mtm), rect(0.0, 0.0, width, ROW_HEIGHT));
     highlight.setBoxType(NSBoxType::Custom);
@@ -272,6 +310,10 @@ fn make_row(mtm: MainThreadMarker, index: usize) -> RowViews {
         make_label(mtm, &NSFont::systemFontOfSize(SUBTITLE_FONT_SIZE), &NSColor::secondaryLabelColor());
     subtitle.setFrame(rect(text_x, 27.0, text_width, 16.0));
 
+    // Rows change width with the panel (the clipboard list is narrower).
+    for view in [&*highlight as &NSView, &title, &subtitle] {
+        view.setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable);
+    }
     for view in [&*highlight as &NSView, &icon, &title, &subtitle] {
         container.addSubview(view);
     }

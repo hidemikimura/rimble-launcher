@@ -11,6 +11,7 @@ pub mod keystroke;
 pub mod login_item;
 pub mod panel;
 pub mod pasteboard;
+pub mod preview;
 pub mod settings;
 pub mod status_item;
 pub mod views;
